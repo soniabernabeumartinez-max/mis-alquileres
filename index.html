@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#28322F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis alquileres">
+<title>Mis alquileres</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<style>
+  html,body{margin:0;height:100%;background:#28322F;overflow:hidden}
+  body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#F4F6EE}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#28322F}
+  #capa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#28322F;transition:opacity .3s}
+  #capa.fuera{opacity:0;pointer-events:none}
+  #capa img{width:96px;height:96px;border-radius:22px}
+  #capa p{margin:0;max-width:300px;color:#C9D1C3}
+  #capa a{display:none;background:#C8653F;color:#fff;text-decoration:none;font-weight:600;padding:13px 26px;border-radius:12px}
+  #capa.error a{display:inline-block}
+</style>
+</head>
+<body>
+<iframe id="app" title="Mis alquileres" allow="clipboard-write; fullscreen"></iframe>
+<div id="capa">
+  <img src="icono-192.png" alt="">
+  <p id="texto">Abriendo tus pisos…</p>
+  <a id="abrir" href="#">Abrir Mis alquileres</a>
+</div>
+<script>
+(function () {
+  // Dirección de la app (Google Apps Script)
+  var APP = 'https://script.google.com/macros/s/AKfycbxOroSv88rPYcYlRIicRbZKrtpbXjgYU3eUsveqAc5WRMSa3nFuzXg2vvfNkGryxKXyWw/exec';
+  var ESPERA = 12000;                 // si en 12 s la app no avisa de que ha cargado, se abre directamente
+  var capa = document.getElementById('capa');
+  var abrir = document.getElementById('abrir');
+  var listo = false;
+  abrir.href = APP;
+
+  // iPhone, iPad y Safari bloquean la sesión de Google dentro de otra página:
+  // si ya falló una vez en este aparato, se abre directamente (con el aviso de Google arriba)
+  var ua = navigator.userAgent;
+  var webkit = /iPhone|iPad|iPod/.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua)) ||
+               (/Safari/.test(ua) && !/Chrome|Chromium|Edg|Android/.test(ua));
+  var falloAntes = false;
+  try { falloAntes = localStorage.getItem('misalquileres-directo') === '1'; } catch (e) {}
+  if (webkit && falloAntes) { location.replace(APP); return; }
+
+  window.addEventListener('message', function (e) {
+    if (e.data !== 'misalquileres:ok' || !/\.googleusercontent\.com$/.test(new URL(e.origin).hostname)) return;
+    listo = true;
+    capa.classList.add('fuera');
+    try { localStorage.removeItem('misalquileres-directo'); } catch (err) {}
+  });
+
+  setTimeout(function () {
+    if (listo) return;
+    try { localStorage.setItem('misalquileres-directo', '1'); } catch (e) {}
+    document.getElementById('texto').textContent =
+      'Este navegador no deja abrir la app aquí dentro, o tienes que entrar con tu cuenta de Google. Ábrela directamente:';
+    capa.classList.add('error');
+  }, ESPERA);
+
+  document.getElementById('app').src = APP;
+})();
+</script>
+</body>
+</html>
